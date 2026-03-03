@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<title>Magical Girl Adventure 🌸</title>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background:#0d0820;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    min-height:100vh;
+    font-family:'Prompt','Segoe UI',sans-serif;
+    color:#fff; overflow:hidden;
+  }
+  .screen { display:none; flex-direction:column; align-items:center; justify-content:center; }
+  .screen.active { display:flex; }
+
+  /* TITLE */
+  #title-canvas { display:block; border-radius:16px; border:3px solid #ff88cc; box-shadow:0 0 60px #ff44aa88; cursor:pointer; }
+
+  /* HOW TO PLAY */
+  #howto-screen {
+    width:700px; background:linear-gradient(135deg,#1a0830,#2a0a4a);
+    border:3px solid #ff88cc; border-radius:16px; box-shadow:0 0 60px #ff44aa66;
+    padding:36px; gap:20px;
+  }
+  #howto-screen h2 { font-size:1.8rem; color:#ffccee; text-align:center; text-shadow:0 0 20px #ff44aa; }
+  .howto-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; width:100%; }
+  .howto-card { background:rgba(255,100,200,0.1); border:2px solid rgba(255,100,200,0.4); border-radius:12px; padding:16px; }
+  .howto-card h3 { color:#ff88cc; font-size:0.95rem; margin-bottom:8px; }
+  .howto-card p { font-size:0.85rem; color:#ddd; line-height:1.9; }
+  .key { display:inline-block; background:#ffe066; color:#1a0820; border-radius:5px; padding:1px 7px; font-weight:900; font-size:0.82rem; margin:0 2px; }
+  .big-btn { padding:13px 48px; background:linear-gradient(90deg,#ff44aa,#aa44ff); color:#fff; border:none; border-radius:50px; font-size:1rem; font-weight:700; cursor:pointer; box-shadow:0 0 20px #ff44aa88; font-family:'Prompt',sans-serif; transition:transform 0.1s; }
+  .big-btn:hover { transform:scale(1.05); }
+
+  /* GAME UI BAR */
+  #ui {
+    display:flex; gap:0; margin-bottom:6px; font-size:0.88rem; font-weight:700;
+    align-items:center; justify-content:space-between;
+    background:rgba(255,100,200,0.12); border:2px solid rgba(255,100,200,0.3);
+    border-radius:10px; padding:6px 14px; width:700px;
+  }
+  #ui-left { display:flex; gap:20px; align-items:center; }
+  #ui-right { display:flex; gap:8px; }
+  #hp-bar-bg { width:120px; height:14px; background:#333; border-radius:7px; overflow:hidden; border:2px solid #ff5599; display:inline-block; vertical-align:middle; margin:0 5px; }
+  #hp-bar { height:100%; background:linear-gradient(90deg,#ff5599,#ff0055); border-radius:7px; transition:width 0.3s; }
+  #scene-info { color:#88ccff; }
+
+  /* Game buttons */
+  .icon-btn {
+    padding:5px 12px; border:2px solid rgba(255,100,200,0.5); border-radius:8px;
+    background:rgba(255,50,150,0.15); color:#ffccee; font-size:0.8rem; font-weight:700;
+    cursor:pointer; font-family:'Prompt',sans-serif; transition:background 0.15s;
+  }
+  .icon-btn:hover { background:rgba(255,50,150,0.35); }
+  .icon-btn.red { border-color:rgba(255,80,80,0.6); }
+  .icon-btn.red:hover { background:rgba(255,50,50,0.3); }
+
+  /* Canvas / overlay */
+  .game-wrap { position:relative; }
+  canvas#c { border:3px solid #ff88cc; border-radius:12px; box-shadow:0 0 40px #ff44aa55; display:block; }
+  #overlay { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; pointer-events:none; }
+  #message { font-size:3rem; font-weight:900; text-shadow:0 0 30px currentColor; display:none; animation:pulse 0.8s infinite alternate; }
+  #sub-message { font-size:1rem; margin-top:10px; display:none; color:#eee; }
+  @keyframes pulse { from{transform:scale(1)} to{transform:scale(1.08)} }
+  .end-btns { pointer-events:all; margin-top:16px; display:none; flex-direction:row; gap:12px; }
+  .end-btn { padding:10px 26px; background:linear-gradient(90deg,#ff44aa,#aa44ff); color:#fff; border:none; border-radius:50px; font-size:0.95rem; font-weight:700; cursor:pointer; font-family:'Prompt',sans-serif; }
+  .end-btn.outline { background:transparent; border:2px solid #ff88cc; color:#ffccee; }
+  .end-btn:hover { opacity:0.85; }
+
+  /* Pause overlay */
+  #pause-overlay {
+    position:absolute; inset:0; background:rgba(10,4,30,0.78);
+    display:none; flex-direction:column; align-items:center; justify-content:center;
+    gap:16px; border-radius:12px; pointer-events:all;
+    backdrop-filter:blur(3px);
+  }
+  #pause-overlay h3 { font-size:2.2rem; color:#ffccee; text-shadow:0 0 20px #ff44aa; }
+  #pause-overlay .pause-btn { padding:12px 40px; background:linear-gradient(90deg,#ff44aa,#aa44ff); color:#fff; border:none; border-radius:50px; font-size:1rem; font-weight:700; cursor:pointer; font-family:'Prompt',sans-serif; width:200px; }
+  #pause-overlay .pause-btn.outline { background:transparent; border:2px solid #ff88cc; color:#ffccee; }
+  #pause-overlay .pause-btn:hover { opacity:0.85; }
+
+  #controls { margin-top:7px; font-size:0.75rem; color:#aa88bb; text-align:center; }
+
+  /* Stars */
+  .stars-bg { position:fixed; inset:0; pointer-events:none; z-index:-1; overflow:hidden; }
+  .star { position:absolute; background:#fff; border-radius:50%; animation:twinkle 3s infinite alternate; }
+  @keyframes twinkle { from{opacity:0.2} to{opacity:1} }
+</style>
+</head>
+<body>
+<div class="stars-bg" id="stars"></div>
+
+<!-- TITLE -->
+<div class="screen active" id="title-screen">
+  <canvas id="title-canvas" width="700" height="420"></canvas>
+  <p style="margin-top:10px;color:#ff88cc;font-size:0.85rem;">คลิกที่ภาพ หรือกดปุ่มใดก็ได้เพื่อไปหน้าวิธีเล่น</p>
+</div>
+
+<!-- HOW TO PLAY -->
+<div class="screen" id="howto-screen">
+  <h2>✨ วิธีการเล่น ✨</h2>
+  <div class="howto-grid">
+    <div class="howto-card">
+      <h3>🎮 การควบคุม</h3>
+      <p>
+        <span class="key">A</span> เดินซ้าย<br>
+        <span class="key">D</span> เดินขวา<br>
+        <span class="key">W</span> กระโดด
+      </p>
+    </div>
+    <div class="howto-card">
+      <h3>👾 สัตว์ประหลาด</h3>
+      <p>
+        <b>กระโดดทับหัว</b> เพื่อกำจัด<br>
+        ชนตัวโดนหัก HP<br>
+        กำจัดหมด → ฉากถัดไป!
+      </p>
+    </div>
+    <div class="howto-card">
+      <h3>💊 ไอเทม ♦</h3>
+      <p>
+        เก็บเพชร ♦ บนแพลตฟอร์ม<br>
+        ฟื้นฟู <b>HP +25</b>
+      </p>
+    </div>
+    <div class="howto-card">
+      <h3>🏆 เป้าหมาย</h3>
+      <p>
+        ผ่านทั้ง <b>3 ฉาก</b><br>
+        กำจัดสัตว์ทั้งหมดโดย HP ไม่หมด<br>
+        = <b>YOU WIN! 🌸</b>
+      </p>
+    </div>
+  </div>
+  <button class="big-btn" onclick="startGame()">🌸 เริ่มเกม!</button>
+</div>
+
+<!-- GAME -->
+<div class="screen" id="game-screen">
+  <div id="ui">
+    <div id="ui-left">
+      <div>🌸 HP:<div id="hp-bar-bg"><div id="hp-bar" style="width:100%"></div></div><span id="hp-text">100</span></div>
+      <div id="scene-info">ฉาก <span id="scene-num">1</span>/3</div>
+      <div>👾 <span id="monster-count">2</span> ตัว</div>
+    </div>
+    <div id="ui-right">
+      <button class="icon-btn" id="mute-btn" onclick="toggleMute()">🔊</button>
+      <button class="icon-btn" onclick="togglePause()">⏸ หยุด</button>
+      <button class="icon-btn" onclick="restartGame()">🔄 ใหม่</button>
+      <button class="icon-btn red" onclick="goHome()">🏠 หน้าหลัก</button>
+    </div>
+  </div>
+  <div class="game-wrap">
+    <canvas id="c" width="700" height="400"></canvas>
+    <div id="overlay">
+      <div id="message"></div>
+      <div id="sub-message"></div>
+      <div class="end-btns" id="end-btns">
+        <button class="end-btn" onclick="restartGame()">🔄 เล่นใหม่</button>
+        <button class="end-btn outline" onclick="goHome()">🏠 หน้าหลัก</button>
+      </div>
+    </div>
+    <!-- Pause overlay inside canvas area -->
+    <div id="pause-overlay">
+      <h3>⏸ หยุดเกม</h3>
+      <button class="pause-btn" onclick="togglePause()">▶ เล่นต่อ</button>
+      <button class="pause-btn" onclick="restartGame()">🔄 เริ่มใหม่</button>
+      <button class="pause-btn outline" onclick="goHome()">🏠 กลับหน้าหลัก</button>
+    </div>
+  </div>
+  <div id="controls">A = ซ้าย &nbsp;|&nbsp; D = ขวา &nbsp;|&nbsp; W = กระโดด &nbsp;|&nbsp; กระโดดทับหัวสัตว์เพื่อกำจัด &nbsp;|&nbsp; เก็บ ♦ ฟื้น HP &nbsp;|&nbsp; Esc = หยุด</div>
+</div>
+
+<script>
+// ── Stars ──────────────────────────────────────────
+const starsEl = document.getElementById('stars');
+for (let i = 0; i < 80; i++) {
+  const s = document.createElement('div'); s.className = 'star';
+  const sz = Math.random()*2.5+0.5;
+  s.style.cssText = `width:${sz}px;height:${sz}px;top:${Math.random()*100}%;left:${Math.random()*100}%;animation-delay:${Math.random()*3}s;animation-duration:${2+Math.random()*3}s`;
+  starsEl.appendChild(s);
+}
+
+// ── TITLE ──────────────────────────────────────────
+const tc = document.getElementById('title-canvas');
+const tctx = tc.getContext('2d');
+let titleAnim = 0, titleAnimId;
+
+function drawTitle() {
+  titleAnim++; const t = titleAnim/60;
+  tctx.clearRect(0,0,700,420);
+  const g = tctx.createLinearGradient(0,0,700,420);
+  g.addColorStop(0,'#1a0830'); g.addColorStop(1,'#2a0550');
+  tctx.fillStyle=g; tctx.fillRect(0,0,700,420);
+  // sparkles
+  [[80,80],[620,100],[150,300],[580,320],[350,60],[200,360],[500,200],[100,180],[600,260]].forEach(([sx,sy])=>{
+    tctx.save(); tctx.translate(sx, sy+Math.sin(t*2+sx)*8);
+    tctx.globalAlpha=0.4+Math.sin(t+sx)*0.3;
+    tctx.fillStyle='#ffaaee'; tctx.font='18px serif';
+    tctx.fillText('✦',-8,8); tctx.restore();
+  });
+  // Title
+  tctx.save(); tctx.textAlign='center';
+  tctx.translate(350,105); tctx.scale(1+Math.sin(t*1.5)*0.02, 1+Math.sin(t*1.5)*0.02);
+  tctx.font='bold 52px Prompt,sans-serif'; tctx.shadowColor='#ff44aa'; tctx.shadowBlur=30;
+  const tg=tctx.createLinearGradient(-200,0,200,0);
+  tg.addColorStop(0,'#ffaaee'); tg.addColorStop(0.5,'#ffffff'); tg.addColorStop(1,'#aa88ff');
+  tctx.fillStyle=tg; tctx.fillText('🌸 Magical Girl',0,0); tctx.fillText('Adventure',0,62);
+  tctx.restore();
+  // girl
+  drawTitleGirl(350, 285, t);
+  // blink prompt
+  tctx.globalAlpha=0.6+Math.sin(t*3)*0.4; tctx.textAlign='center';
+  tctx.font='bold 17px Prompt,sans-serif'; tctx.fillStyle='#ffddff';
+  tctx.shadowColor='#ff44aa'; tctx.shadowBlur=10;
+  tctx.fillText('▶ คลิก หรือกดปุ่มใดก็ได้',350,400); tctx.globalAlpha=1;
+  titleAnimId = requestAnimationFrame(drawTitle);
+}
+
+function drawTitleGirl(cx,cy,t) {
+  tctx.save(); tctx.translate(cx, cy+Math.sin(t*2)*5);
+  // dress
+  tctx.fillStyle='#ff66cc';
+  tctx.beginPath(); tctx.moveTo(-22,0); tctx.lineTo(-40,62); tctx.lineTo(40,62); tctx.lineTo(22,0); tctx.closePath(); tctx.fill();
+  tctx.fillStyle='rgba(255,255,255,0.18)';
+  tctx.beginPath(); tctx.moveTo(-8,0); tctx.lineTo(-20,52); tctx.lineTo(4,52); tctx.lineTo(6,0); tctx.closePath(); tctx.fill();
+  tctx.fillStyle='#ff88dd'; tctx.fillRect(-14,-32,28,34);
+  tctx.fillStyle='#ffccaa'; tctx.fillRect(-26,-30,13,28); tctx.fillRect(13,-30,13,28);
+  // wand
+  tctx.save(); tctx.rotate(Math.sin(t*3)*0.15);
+  tctx.fillStyle='#ddaaff'; tctx.fillRect(21,-65,5,60);
+  const wg=tctx.createRadialGradient(23,-70,2,23,-70,15);
+  wg.addColorStop(0,'#fffaff'); wg.addColorStop(0.4,'#ffaaff'); wg.addColorStop(1,'rgba(255,100,255,0)');
+  tctx.fillStyle=wg; tctx.beginPath(); tctx.arc(23,-70,15,0,Math.PI*2); tctx.fill();
+  tctx.fillStyle='#fff'; tctx.font='16px serif'; tctx.textAlign='center'; tctx.fillText('⭐',23,-64); tctx.restore();
+  // head + hair
+  tctx.fillStyle='#ffddbb'; tctx.beginPath(); tctx.ellipse(0,-54,22,24,0,0,Math.PI*2); tctx.fill();
+  tctx.fillStyle='#ff4499'; tctx.fillRect(-22,-78,44,30);
+  tctx.beginPath(); tctx.ellipse(-22,-62,11,22,-0.3,0,Math.PI*2); tctx.fill();
+  tctx.beginPath(); tctx.ellipse(22,-62,11,22,0.3,0,Math.PI*2); tctx.fill();
+  // ahoge
+  tctx.beginPath(); tctx.moveTo(0,-76); tctx.bezierCurveTo(10,-100,22,-95+Math.sin(t*4)*6,12,-82);
+  tctx.lineWidth=4; tctx.strokeStyle='#ff4499'; tctx.stroke();
+  // face
+  tctx.fillStyle='#ffddbb'; tctx.beginPath(); tctx.ellipse(0,-54,18,20,0,0,Math.PI*2); tctx.fill();
+  // bow
+  tctx.fillStyle='#ff88cc';
+  tctx.beginPath(); tctx.ellipse(-14,-77,9,5,-0.5,0,Math.PI*2); tctx.fill();
+  tctx.beginPath(); tctx.ellipse(14,-77,9,5,0.5,0,Math.PI*2); tctx.fill();
+  tctx.fillStyle='#ff4499'; tctx.beginPath(); tctx.arc(0,-77,5,0,Math.PI*2); tctx.fill();
+  // eyes
+  tctx.fillStyle='#fff'; tctx.beginPath(); tctx.ellipse(-9,-55,7,9,0,0,Math.PI*2); tctx.fill();
+  tctx.beginPath(); tctx.ellipse(9,-55,7,9,0,0,Math.PI*2); tctx.fill();
+  tctx.fillStyle='#3366ff'; tctx.beginPath(); tctx.ellipse(-9,-54,5,7,0,0,Math.PI*2); tctx.fill();
+  tctx.beginPath(); tctx.ellipse(9,-54,5,7,0,0,Math.PI*2); tctx.fill();
+  tctx.fillStyle='#000'; tctx.beginPath(); tctx.arc(-9,-54,3,0,Math.PI*2); tctx.fill();
+  tctx.beginPath(); tctx.arc(9,-54,3,0,Math.PI*2); tctx.fill();
+  tctx.fillStyle='#fff'; tctx.beginPath(); tctx.arc(-7,-57,1.5,0,Math.PI*2); tctx.fill();
+  tctx.beginPath(); tctx.arc(11,-57,1.5,0,Math.PI*2); tctx.fill();
+  tctx.fillStyle='rgba(255,120,120,0.35)';
+  tctx.beginPath(); tctx.ellipse(-15,-48,7,4,0,0,Math.PI*2); tctx.fill();
+  tctx.beginPath(); tctx.ellipse(15,-48,7,4,0,0,Math.PI*2); tctx.fill();
+  tctx.strokeStyle='#cc4466'; tctx.lineWidth=2;
+  tctx.beginPath(); tctx.arc(0,-46,7,0.2,Math.PI-0.2); tctx.stroke();
+  // legs
+  tctx.fillStyle='#ffccaa'; tctx.fillRect(-14,60,11,22); tctx.fillRect(3,60,11,22);
+  tctx.fillStyle='#cc44aa'; tctx.fillRect(-15,77,13,10); tctx.fillRect(2,77,13,10);
+  tctx.restore();
+}
+
+tc.addEventListener('click', showHowTo);
+document.addEventListener('keydown', e => {
+  if (document.getElementById('title-screen').classList.contains('active')) showHowTo();
+});
+function showHowTo() {
+  cancelAnimationFrame(titleAnimId);
+  document.getElementById('title-screen').classList.remove('active');
+  document.getElementById('howto-screen').classList.add('active');
+}
+function startGame() {
+  document.getElementById('howto-screen').classList.remove('active');
+  document.getElementById('game-screen').classList.add('active');
+  initGame(); loop();
+  if (!muted) playSceneMusic(0);
+}
+function goHome() {
+  cancelAnimationFrame(animId);
+  paused = false; stopMusic(); currentMusicScene=-1;
+  document.getElementById('pause-overlay').style.display='none';
+  document.getElementById('game-screen').classList.remove('active');
+  document.getElementById('title-screen').classList.add('active');
+  titleAnim=0; drawTitle();
+}
+drawTitle();
+
+// ══════════════════════════════════════════
+// ── WEB AUDIO MUSIC ENGINE ─────────────────
+// ══════════════════════════════════════════
+let audioCtx = null, musicNodes = [], musicPlaying = false, currentMusicScene = -1;
+
+function getAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+  return audioCtx;
+}
+
+// Simple synth note helper
+function playNote(ac, freq, startTime, dur, vol=0.12, wave='sine') {
+  const osc = ac.createOscillator();
+  const gain = ac.createGain();
+  osc.connect(gain); gain.connect(ac.destination);
+  osc.type = wave;
+  osc.frequency.setValueAtTime(freq, startTime);
+  gain.gain.setValueAtTime(0, startTime);
+  gain.gain.linearRampToValueAtTime(vol, startTime+0.01);
+  gain.gain.linearRampToValueAtTime(vol*0.6, startTime+dur*0.5);
+  gain.gain.linearRampToValueAtTime(0, startTime+dur);
+  osc.start(startTime); osc.stop(startTime+dur+0.05);
+  return {osc, gain};
+}
+
+function stopMusic() {
+  musicNodes.forEach(n=>{try{n.osc.stop();}catch(e){}});
+  musicNodes=[];
+  musicPlaying=false;
+}
+
+function playSceneMusic(si) {
+  if (currentMusicScene===si && musicPlaying) return;
+  stopMusic();
+  currentMusicScene=si;
+  musicPlaying=true;
+  const ac = getAudio();
+  const now = ac.currentTime + 0.05;
+
+  if (si===0) {
+    // 🌲 Forest — gentle lullaby, flute-like, C major pentatonic loop
+    const notes = [261.6,293.7,329.6,392.0,440.0,392.0,329.6,293.7]; // C D E G A loop
+    const melody= [261.6,329.6,392.0,440.0,523.2,440.0,392.0,329.6,
+                   293.7,349.2,392.0,440.0,392.0,349.2,293.7,261.6];
+    const beatLen=0.38, loopLen=melody.length*beatLen;
+    const loops=Math.ceil(120/loopLen);
+    for(let l=0;l<loops;l++){
+      melody.forEach((f,i)=>{
+        const t=now+l*loopLen+i*beatLen;
+        // melody (sine flute)
+        musicNodes.push(playNote(ac,f,t,beatLen*0.85,0.10,'sine'));
+        // bass harmony (triangle, lower octave)
+        if(i%4===0) musicNodes.push(playNote(ac,notes[i%8]/2,t,beatLen*1.8,0.06,'triangle'));
+        // soft chime accent
+        if(i%8===0) musicNodes.push(playNote(ac,f*2,t,0.15,0.04,'sine'));
+      });
+    }
+  } else if (si===1) {
+    // 🌋 Cave — tense, minor, low drum pulse + eerie melody
+    const minor=[220,246.9,261.6,293.7,329.6,349.2,392.0,440.0]; // A minor
+    const melo= [220,261.6,220,246.9,293.7,261.6,246.9,220,
+                 196.0,220,261.6,246.9,220,196.0,174.6,196.0];
+    const beatLen=0.3, loopLen=melo.length*beatLen;
+    const loops=Math.ceil(120/loopLen);
+    for(let l=0;l<loops;l++){
+      melo.forEach((f,i)=>{
+        const t=now+l*loopLen+i*beatLen;
+        musicNodes.push(playNote(ac,f,t,beatLen*0.75,0.09,'sawtooth'));
+        // Drum thud every 4 beats
+        if(i%4===0){
+          musicNodes.push(playNote(ac,55,t,0.18,0.14,'triangle'));
+          musicNodes.push(playNote(ac,80,t,0.08,0.10,'square'));
+        }
+        // bass drone
+        if(i%8===0) musicNodes.push(playNote(ac,55,t,beatLen*4,0.07,'sine'));
+      });
+    }
+  } else {
+    // 🏰 Castle — triumphant, fast, C major fanfare
+    const fanfare=[523.2,587.3,659.3,698.5,783.9,659.3,587.3,523.2,
+                   659.3,698.5,783.9,880.0,783.9,698.5,659.3,523.2];
+    const bass=   [130.8,130.8,164.8,174.6,196.0,174.6,164.8,130.8,
+                   164.8,174.6,196.0,220.0,196.0,174.6,164.8,130.8];
+    const beatLen=0.25, loopLen=fanfare.length*beatLen;
+    const loops=Math.ceil(120/loopLen);
+    for(let l=0;l<loops;l++){
+      fanfare.forEach((f,i)=>{
+        const t=now+l*loopLen+i*beatLen;
+        musicNodes.push(playNote(ac,f,t,beatLen*0.8,0.09,'square'));
+        musicNodes.push(playNote(ac,bass[i],t,beatLen*0.9,0.10,'triangle'));
+        if(i%4===0) musicNodes.push(playNote(ac,f*1.5,t,0.12,0.05,'sine'));
+      });
+    }
+  }
+}
+
+// SFX helpers
+function sfxJump() {
+  try {
+    const ac=getAudio(), now=ac.currentTime;
+    const o=ac.createOscillator(), g=ac.createGain();
+    o.connect(g); g.connect(ac.destination);
+    o.type='sine'; o.frequency.setValueAtTime(300,now); o.frequency.linearRampToValueAtTime(600,now+0.1);
+    g.gain.setValueAtTime(0.15,now); g.gain.linearRampToValueAtTime(0,now+0.15);
+    o.start(now); o.stop(now+0.2);
+  } catch(e){}
+}
+function sfxStomp() {
+  try {
+    const ac=getAudio(), now=ac.currentTime;
+    const o=ac.createOscillator(), g=ac.createGain();
+    o.connect(g); g.connect(ac.destination);
+    o.type='square'; o.frequency.setValueAtTime(180,now); o.frequency.linearRampToValueAtTime(60,now+0.2);
+    g.gain.setValueAtTime(0.2,now); g.gain.linearRampToValueAtTime(0,now+0.25);
+    o.start(now); o.stop(now+0.3);
+  } catch(e){}
+}
+function sfxItem() {
+  try {
+    const ac=getAudio(), now=ac.currentTime;
+    [523.2,659.3,783.9,1046.5].forEach((f,i)=>{
+      const o=ac.createOscillator(), g=ac.createGain();
+      o.connect(g); g.connect(ac.destination);
+      o.type='sine'; o.frequency.value=f;
+      g.gain.setValueAtTime(0.12,now+i*0.07); g.gain.linearRampToValueAtTime(0,now+i*0.07+0.1);
+      o.start(now+i*0.07); o.stop(now+i*0.07+0.15);
+    });
+  } catch(e){}
+}
+function sfxHurt() {
+  try {
+    const ac=getAudio(), now=ac.currentTime;
+    const o=ac.createOscillator(), g=ac.createGain();
+    o.connect(g); g.connect(ac.destination);
+    o.type='sawtooth'; o.frequency.setValueAtTime(400,now); o.frequency.linearRampToValueAtTime(150,now+0.2);
+    g.gain.setValueAtTime(0.18,now); g.gain.linearRampToValueAtTime(0,now+0.25);
+    o.start(now); o.stop(now+0.3);
+  } catch(e){}
+}
+function sfxWin() {
+  try {
+    const ac=getAudio(), now=ac.currentTime;
+    [523.2,659.3,783.9,1046.5,1318.5].forEach((f,i)=>{
+      const o=ac.createOscillator(), g=ac.createGain();
+      o.connect(g); g.connect(ac.destination);
+      o.type='sine'; o.frequency.value=f;
+      g.gain.setValueAtTime(0.15,now+i*0.1); g.gain.linearRampToValueAtTime(0,now+i*0.1+0.25);
+      o.start(now+i*0.1); o.stop(now+i*0.1+0.3);
+    });
+  } catch(e){}
+}
+
+// ── GAME ENGINE ────────────────────────────────────
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const W = canvas.width, H = canvas.height;
+
+const SCENES = [
+  // Scene 1: Enchanted Forest
+  { sky:'#071410', skyBot:'#1a3520', ground:'#2a5c1a', grassTop:'#4abf30',
+    platCol:'#3a7a20', platTop:'#5cdd3a', theme:'🌲 ป่าเวทมนตร์' },
+  // Scene 2: Volcano Cave
+  { sky:'#1a0200', skyBot:'#3a0800', ground:'#3a1200', grassTop:'#cc3300',
+    platCol:'#5a1800', platTop:'#ff4400', theme:'🌋 ถ้ำภูเขาไฟ' },
+  // Scene 3: Sky Castle
+  { sky:'#0a1a50', skyBot:'#2255aa', ground:'#7744aa', grassTop:'#cc88ff',
+    platCol:'#bb8822', platTop:'#ffe888', theme:'🏰 ปราสาทลอยฟ้า' },
+];
+
+let scene, player, monsters, items, keys, hp, gameOver, gameWon, sceneIdx, hurtTimer, paused=false;
+
+function makePlatforms(si) {
+  return [
+    [{x:0,y:370,w:700,h:30},{x:80,y:290,w:120,h:16},{x:280,y:250,w:120,h:16},{x:480,y:290,w:120,h:16},{x:160,y:190,w:100,h:16},{x:430,y:180,w:100,h:16}],
+    [{x:0,y:370,w:700,h:30},{x:50,y:300,w:130,h:16},{x:250,y:260,w:100,h:16},{x:430,y:220,w:130,h:16},{x:550,y:310,w:100,h:16},{x:190,y:170,w:100,h:16}],
+    [{x:0,y:370,w:700,h:30},{x:100,y:310,w:120,h:16},{x:300,y:270,w:120,h:16},{x:500,y:230,w:120,h:16},{x:200,y:200,w:80,h:16},{x:420,y:160,w:80,h:16}],
+  ][si];
+}
+
+const MC=['#e84444','#e87844','#44c8a0'], IC=['#ffe066','#ff88ff'];
+
+function initScene(si) {
+  sceneIdx=si;
+  const pl=makePlatforms(si);
+  player={x:60,y:318,w:20,h:30,vx:0,vy:0,onGround:false,facing:1,animFrame:0,animTimer:0};
+  monsters=[
+    {x:200+si*30,y:320,w:30,h:30,vx:1.2+si*0.3,vy:0,alive:true,color:MC[si],animFrame:0,animTimer:0},
+    {x:450+si*20,y:320,w:30,h:30,vx:-(1.2+si*0.3),vy:0,alive:true,color:MC[si],animFrame:0,animTimer:0},
+  ];
+  // โจทย์: ไอเทม 2 ชิ้นต่อ 1 ฉาก รวม 4 ชิ้น → มีไอเทมใน 2 ฉากแรกเท่านั้น
+  items = (si < 2) ? [
+    {x:pl[1].x+30,y:pl[1].y-22,w:18,h:18,alive:true,color:IC[si%2]},
+    {x:pl[3].x+30,y:pl[3].y-22,w:18,h:18,alive:true,color:IC[(si+1)%2]},
+  ] : [];
+  scene={platforms:pl}; hurtTimer=0;
+  if (musicPlaying && !muted) playSceneMusic(si);
+}
+
+function initGame() {
+  hp=100; gameOver=false; gameWon=false; keys={}; paused=false;
+  initScene(0);
+  document.getElementById('message').style.display='none';
+  document.getElementById('sub-message').style.display='none';
+  document.getElementById('end-btns').style.display='none';
+  document.getElementById('pause-overlay').style.display='none';
+  updateUI();
+}
+let muted = false;
+function toggleMute() {
+  muted = !muted;
+  document.getElementById('mute-btn').textContent = muted ? '🔇' : '🔊';
+  if (audioCtx) audioCtx.suspend && (muted ? audioCtx.suspend() : audioCtx.resume());
+}
+function restartGame() {
+  document.getElementById('pause-overlay').style.display='none';
+  stopMusic(); currentMusicScene=-1;
+  initGame(); loop();
+  if (!muted) playSceneMusic(0);
+}
+function togglePause() {
+  if (gameOver||gameWon) return;
+  paused=!paused;
+  document.getElementById('pause-overlay').style.display=paused?'flex':'none';
+  if (!paused) loop();
+}
+
+function collide(a,b){ return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y; }
+
+function resolvePlayer() {
+  player.vy+=0.55; player.x+=player.vx; player.y+=player.vy; player.onGround=false;
+  for (const p of scene.platforms) {
+    if (!collide(player,p)) continue;
+    const oY1=(player.y+player.h)-p.y, oY2=(p.y+p.h)-player.y;
+    const oX1=(player.x+player.w)-p.x, oX2=(p.x+p.w)-player.x;
+    if (Math.min(oY1,oY2)<Math.min(oX1,oX2)) {
+      if (oY1<oY2){player.y=p.y-player.h;player.vy=0;player.onGround=true;}
+      else{player.y=p.y+p.h;player.vy=0;}
+    } else { if(oX1<oX2) player.x=p.x-player.w; else player.x=p.x+p.w; player.vx=0; }
+  }
+  player.x=Math.max(0,Math.min(W-player.w,player.x));
+  if (player.y>H+100){player.y=80;player.vy=0;hp=Math.max(0,hp-10);}
+}
+
+function resolveMonsters() {
+  for (const m of monsters) {
+    if (!m.alive) continue;
+    m.vy+=0.55; m.x+=m.vx; m.y+=m.vy;
+    for (const p of scene.platforms) {
+      if (!collide(m,p)) continue;
+      const oY=(m.y+m.h)-p.y;
+      if (oY>0&&oY<22){m.y=p.y-m.h;m.vy=0;}else m.vx*=-1;
+    }
+    if (m.x<0||m.x+m.w>W) m.vx*=-1;
+    m.animTimer++; if(m.animTimer>12){m.animFrame^=1;m.animTimer=0;}
+    if (hurtTimer<=0&&collide(player,m)) {
+      if (player.vy>0&&(player.y+player.h)-m.y<20){m.alive=false;player.vy=-11; sfxStomp();}
+      else{hp=Math.max(0,hp-15);hurtTimer=60; sfxHurt();}
+    }
+  }
+}
+
+function update() {
+  if (gameOver||gameWon||paused) return;
+  player.vx=0;
+  if (keys['ArrowLeft'] ||keys['a']||keys['A']) {player.vx=-3.8;player.facing=-1;}
+  if (keys['ArrowRight']||keys['d']||keys['D']) {player.vx= 3.8;player.facing= 1;}
+  if ((keys['ArrowUp']||keys['w']||keys['W'])&&player.onGround) { player.vy=-12; sfxJump(); }
+  player.animTimer++;
+  if (player.vx!==0&&player.animTimer>8){player.animFrame=(player.animFrame+1)%4;player.animTimer=0;}
+  if (player.vx===0) player.animFrame=0;
+  resolvePlayer(); resolveMonsters();
+  for (const it of items){if(it.alive&&collide(player,it)){it.alive=false;hp=Math.min(100,hp+25); sfxItem();}}
+  if (hurtTimer>0) hurtTimer--;
+  const alive=monsters.filter(m=>m.alive).length;
+  if (alive===0){
+    if (sceneIdx<2){sceneIdx++;initScene(sceneIdx);}
+    else{gameWon=true; sfxWin(); stopMusic(); showMsg('YOU WIN! 🌸','#ffaaee','เธอเก่งมาก! ผ่านทั้ง 3 ฉาก');}
+  }
+  if (hp<=0){gameOver=true; stopMusic(); showMsg('GAME OVER 💀','#ff5577','HP หมดแล้ว... ลองใหม่นะ!');}
+  updateUI();
+}
+
+function showMsg(txt,color,sub) {
+  const m=document.getElementById('message');
+  m.textContent=txt; m.style.color=color; m.style.display='block';
+  document.getElementById('sub-message').textContent=sub; document.getElementById('sub-message').style.display='block';
+  document.getElementById('end-btns').style.display='flex';
+}
+function updateUI() {
+  document.getElementById('hp-bar').style.width=hp+'%';
+  document.getElementById('hp-text').textContent=hp;
+  document.getElementById('scene-num').textContent=sceneIdx+1;
+  document.getElementById('monster-count').textContent=monsters.filter(m=>m.alive).length;
+}
+
+// ── DRAW BG ────────────────────────────────────────
+let bgTick = 0;
+function drawBg() {
+  bgTick++;
+  const s = SCENES[sceneIdx];
+  const t = bgTick / 60;
+
+  // Sky gradient
+  const g = ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0, s.sky); g.addColorStop(1, s.skyBot);
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+
+  if (sceneIdx === 0) {
+    // ── FOREST: stars + moon + trees + fireflies ──
+    // Stars
+    ctx.fillStyle='rgba(200,255,200,0.7)';
+    [[40,20],[110,45],[190,15],[330,40],[510,25],[615,10],[670,55],[290,70],[450,38],[560,60]].forEach(([sx,sy])=>{
+      const sz = 0.5+Math.sin(t*2+sx)*0.5;
+      ctx.beginPath(); ctx.arc(sx,sy,sz,0,Math.PI*2); ctx.fill();
+    });
+    // Moon
+    ctx.fillStyle='#e8ffd0'; ctx.beginPath(); ctx.arc(80,55,28,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle=s.sky; ctx.beginPath(); ctx.arc(90,48,22,0,Math.PI*2); ctx.fill();
+    // Background trees (silhouette)
+    const treeX=[30,130,220,350,470,560,640];
+    treeX.forEach(tx=>{
+      ctx.fillStyle='#0d2a10';
+      // trunk
+      ctx.fillRect(tx+12,290,8,80);
+      // canopy layers
+      [[tx,270,36,50],[tx-8,240,52,60],[tx-4,210,44,60]].forEach(([x,y,w,h])=>{
+        ctx.beginPath(); ctx.moveTo(x+w/2,y); ctx.lineTo(x,y+h); ctx.lineTo(x+w,y+h); ctx.closePath(); ctx.fill();
+      });
+    });
+    // Fireflies
+    for(let i=0;i<8;i++){
+      const fx = 60+i*85 + Math.sin(t*1.3+i*2)*30;
+      const fy = 200+i*12 + Math.cos(t*0.9+i)*25;
+      const alpha = 0.4+Math.sin(t*3+i)*0.5;
+      ctx.fillStyle=`rgba(180,255,100,${alpha})`;
+      ctx.shadowColor='#aaff44'; ctx.shadowBlur=8;
+      ctx.beginPath(); ctx.arc(fx,fy,2,0,Math.PI*2); ctx.fill();
+      ctx.shadowBlur=0;
+    }
+  } else if (sceneIdx === 1) {
+    // ── VOLCANO CAVE: lava glow + stalactites + embers ──
+    // Ceiling stalactites
+    ctx.fillStyle='#2a0800';
+    [[60,0,18,55],[150,0,22,70],[280,0,16,45],[400,0,24,65],[520,0,18,50],[630,0,20,60]].forEach(([x,y,w,h])=>{
+      ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+w,y); ctx.lineTo(x+w/2,y+h); ctx.closePath(); ctx.fill();
+    });
+    // Lava glow at bottom
+    const lavaGrad = ctx.createLinearGradient(0,320,0,H);
+    lavaGrad.addColorStop(0,'rgba(200,40,0,0)');
+    lavaGrad.addColorStop(1,'rgba(255,80,0,0.35)');
+    ctx.fillStyle=lavaGrad; ctx.fillRect(0,320,W,H-320);
+    // Lava pools on ground
+    [80,260,450,600].forEach(lx=>{
+      const lw=60+Math.sin(t*2+lx)*8;
+      const grad2=ctx.createRadialGradient(lx,376,2,lx,376,lw/2);
+      grad2.addColorStop(0,'#ffaa00'); grad2.addColorStop(0.5,'#ff4400'); grad2.addColorStop(1,'rgba(150,20,0,0)');
+      ctx.fillStyle=grad2; ctx.beginPath(); ctx.ellipse(lx,376,lw/2,8,0,0,Math.PI*2); ctx.fill();
+    });
+    // Embers floating up
+    for(let i=0;i<10;i++){
+      const ex = (50+i*65+Math.sin(t*0.8+i*1.5)*20)%700;
+      const ey = 380 - ((t*30+i*38)%350);
+      const ea = Math.max(0, 0.8 - ey/380*0.8);
+      ctx.fillStyle=`rgba(255,${80+i*8},0,${ea})`;
+      ctx.beginPath(); ctx.arc(ex,ey,1.5,0,Math.PI*2); ctx.fill();
+    }
+    // Glowing cracks on walls
+    ctx.strokeStyle='rgba(255,60,0,0.25)'; ctx.lineWidth=2;
+    [[0,100,30,200],[0,250,20,350],[670,80,700,180],[650,300,700,380]].forEach(([x1,y1,x2,y2])=>{
+      ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+    });
+  } else {
+    // ── SKY CASTLE: bright clouds + birds + sun ──
+    // Sun
+    const sunGrad = ctx.createRadialGradient(630,60,5,630,60,55);
+    sunGrad.addColorStop(0,'#fffde0'); sunGrad.addColorStop(0.4,'#ffdd44'); sunGrad.addColorStop(1,'rgba(255,200,0,0)');
+    ctx.fillStyle=sunGrad; ctx.beginPath(); ctx.arc(630,60,55,0,Math.PI*2); ctx.fill();
+    // Sun rays
+    ctx.strokeStyle='rgba(255,220,60,0.3)'; ctx.lineWidth=2;
+    for(let i=0;i<8;i++){
+      const a=i/8*Math.PI*2+t*0.3;
+      ctx.beginPath(); ctx.moveTo(630+Math.cos(a)*40,60+Math.sin(a)*40); ctx.lineTo(630+Math.cos(a)*70,60+Math.sin(a)*70); ctx.stroke();
+    }
+    // Background clouds
+    [[60,80],[200,50],[400,90],[560,55]].forEach(([cx,cy])=>{
+      const ox = Math.sin(t*0.4+cx)*8;
+      ctx.fillStyle='rgba(255,255,255,0.55)';
+      ctx.beginPath(); ctx.ellipse(cx+ox,cy,45,20,0,0,Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(cx+ox-25,cy+8,30,16,0,0,Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(cx+ox+28,cy+5,32,18,0,0,Math.PI*2); ctx.fill();
+    });
+    // Birds
+    for(let i=0;i<4;i++){
+      const bx = (120+i*170+t*18)%720-10;
+      const by = 50+i*22+Math.sin(t+i)*8;
+      ctx.strokeStyle='rgba(30,30,80,0.6)'; ctx.lineWidth=1.5;
+      ctx.beginPath(); ctx.moveTo(bx,by); ctx.quadraticCurveTo(bx+8,by-5,bx+16,by); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(bx+16,by); ctx.quadraticCurveTo(bx+24,by-5,bx+32,by); ctx.stroke();
+    }
+    // Castle towers in BG
+    [[20,160],[600,140]].forEach(([tx,ty])=>{
+      ctx.fillStyle='rgba(80,40,120,0.35)';
+      ctx.fillRect(tx,ty,40,220);
+      ctx.beginPath(); ctx.moveTo(tx-5,ty); ctx.lineTo(tx+20,ty-30); ctx.lineTo(tx+45,ty); ctx.closePath(); ctx.fill();
+      ctx.fillStyle='rgba(255,220,100,0.4)';
+      ctx.beginPath(); ctx.arc(tx+20,ty-35,6,0,Math.PI*2); ctx.fill();
+    });
+  }
+
+  // Scene name label (top left)
+  ctx.font='bold 13px Prompt,sans-serif'; ctx.textAlign='left';
+  ctx.fillStyle='rgba(255,255,255,0.5)'; ctx.fillText(s.theme, 10, 22);
+
+  // ── PLATFORMS ──
+  for (const p of scene.platforms) {
+    if (p.h > 20) {
+      // Ground floor
+      ctx.fillStyle = s.ground; ctx.fillRect(p.x,p.y,p.w,p.h);
+      ctx.fillStyle = s.grassTop; ctx.fillRect(p.x,p.y,p.w,6);
+      if (sceneIdx===0) {
+        // Grass tufts
+        ctx.fillStyle='#5aee3a';
+        for(let gx=p.x+10;gx<p.x+p.w-10;gx+=30){
+          ctx.fillRect(gx,p.y-4,3,5); ctx.fillRect(gx+5,p.y-6,3,7); ctx.fillRect(gx+10,p.y-3,3,4);
+        }
+      } else if (sceneIdx===1) {
+        // Crack lines on ground
+        ctx.strokeStyle='rgba(200,50,0,0.4)'; ctx.lineWidth=1.5;
+        for(let gx=p.x+20;gx<p.x+p.w-20;gx+=60){
+          ctx.beginPath(); ctx.moveTo(gx,p.y); ctx.lineTo(gx+8,p.y+12); ctx.lineTo(gx+14,p.y+5); ctx.stroke();
+        }
+      } else {
+        // Battlements on castle ground
+        for(let gx=p.x;gx<p.x+p.w;gx+=20){
+          ctx.fillStyle='rgba(180,130,60,0.6)'; ctx.fillRect(gx,p.y-8,12,8);
+        }
+      }
+    } else {
+      // Floating platforms — style per scene
+      if (sceneIdx===0) {
+        // Wood planks
+        ctx.fillStyle='#5a3a10'; ctx.fillRect(p.x,p.y,p.w,p.h);
+        ctx.fillStyle='#7a5525'; ctx.fillRect(p.x,p.y,p.w,4);
+        ctx.strokeStyle='#3a2208'; ctx.lineWidth=1;
+        for(let px=p.x+20;px<p.x+p.w;px+=20){ctx.beginPath();ctx.moveTo(px,p.y);ctx.lineTo(px,p.y+p.h);ctx.stroke();}
+        // Moss on top
+        ctx.fillStyle='#3a9a10';
+        for(let px=p.x+4;px<p.x+p.w-4;px+=12){ctx.beginPath();ctx.ellipse(px,p.y,5,3,0,0,Math.PI*2);ctx.fill();}
+      } else if (sceneIdx===1) {
+        // Lava rocks
+        ctx.fillStyle='#3a1a00'; ctx.fillRect(p.x,p.y,p.w,p.h);
+        ctx.fillStyle='#cc3300'; ctx.fillRect(p.x,p.y,p.w,4);
+        // Glowing cracks
+        ctx.strokeStyle='rgba(255,80,0,0.6)'; ctx.lineWidth=1.5;
+        for(let px=p.x+15;px<p.x+p.w-10;px+=25){ctx.beginPath();ctx.moveTo(px,p.y+4);ctx.lineTo(px+6,p.y+p.h);ctx.stroke();}
+      } else {
+        // Golden castle bricks
+        ctx.fillStyle='#aa7722'; ctx.fillRect(p.x,p.y,p.w,p.h);
+        ctx.fillStyle='#ffe060'; ctx.fillRect(p.x,p.y,p.w,4);
+        // Cloud puff underneath
+        ctx.fillStyle='rgba(255,255,255,0.4)';
+        ctx.beginPath(); ctx.ellipse(p.x+p.w/2,p.y+p.h+6,p.w/2-4,8,0,0,Math.PI*2); ctx.fill();
+      }
+    }
+  }
+}
+
+// ── DRAW GIRL (hitbox w=20 h=30, scale 0.76, colors change per scene) ────
+function drawPlayer() {
+  ctx.save();
+  ctx.translate(player.x + player.w/2, player.y + player.h/2);
+  ctx.scale(player.facing * 0.76, 0.76);
+  if (hurtTimer>0&&Math.floor(hurtTimer/6)%2===0) ctx.globalAlpha=0.3;
+
+  const f=player.animFrame, j=!player.onGround;
+  // outfit color changes per scene (simulates sprite sheet per scene)
+  const dCol  = ['#ff66cc','#66aaff','#66ffcc'][sceneIdx];
+  const bCol  = ['#cc44aa','#2255cc','#22aa77'][sceneIdx];
+  const bdCol = ['#ff88dd','#88aaff','#88ffdd'][sceneIdx];
+
+  // shadow
+  ctx.fillStyle='rgba(0,0,0,0.18)';
+  ctx.beginPath(); ctx.ellipse(0,20,11,3.5,0,0,Math.PI*2); ctx.fill();
+
+  // legs & boots
+  ctx.fillStyle='#ffccaa';
+  if (j) {
+    ctx.fillRect(-10,8,8,9); ctx.fillRect(2,5,8,9);
+  } else if (f===0||f===2) {
+    ctx.fillRect(-10,10,8,11); ctx.fillRect(2,10,8,11);
+  } else if (f===1) {
+    ctx.fillRect(-10,8,8,13); ctx.fillRect(2,12,8,9);
+  } else {
+    ctx.fillRect(-10,12,8,9); ctx.fillRect(2,8,8,13);
+  }
+  ctx.fillStyle=bCol;
+  ctx.fillRect(-11,18,10,6); ctx.fillRect(1,18,10,6);
+
+  // skirt
+  ctx.fillStyle=dCol;
+  ctx.beginPath();
+  ctx.moveTo(-12,1); ctx.lineTo(-18,14); ctx.lineTo(18,14); ctx.lineTo(12,1);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,0.18)';
+  ctx.beginPath();
+  ctx.moveTo(-3,1); ctx.lineTo(-9,12); ctx.lineTo(1,12); ctx.lineTo(4,1);
+  ctx.closePath(); ctx.fill();
+
+  // body
+  ctx.fillStyle=bdCol; ctx.fillRect(-10,-13,20,16);
+
+  // arms
+  ctx.fillStyle='#ffccaa';
+  ctx.fillRect(-16,-11,8,18);
+  ctx.fillRect(8,-11,8,18);
+
+  // wand
+  ctx.fillStyle='#ddaaff'; ctx.fillRect(14,-28,3,20);
+  const wg=ctx.createRadialGradient(15,-30,1,15,-30,8);
+  wg.addColorStop(0,'#fff'); wg.addColorStop(0.5,'#ffaaff'); wg.addColorStop(1,'rgba(255,100,255,0)');
+  ctx.fillStyle=wg; ctx.beginPath(); ctx.arc(15,-30,8,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#fff'; ctx.font='8px serif'; ctx.textAlign='center'; ctx.fillText('★',15,-26);
+
+  // hair back
+  ctx.fillStyle='#ff4499';
+  ctx.beginPath(); ctx.ellipse(0,-22,12,13,0,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(-13,-17,6,11,0.4,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(13,-17,6,11,-0.4,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#ff66bb';
+  ctx.beginPath(); ctx.ellipse(0,-31,11,5,0,0,Math.PI); ctx.fill();
+  // face
+  ctx.fillStyle='#ffddbb'; ctx.beginPath(); ctx.ellipse(0,-22,10,12,0,0,Math.PI*2); ctx.fill();
+  // bow (same color as dress)
+  ctx.fillStyle=dCol;
+  ctx.beginPath(); ctx.ellipse(-7,-33,6,3.5,-0.4,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(7,-33,6,3.5,0.4,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#ff4499'; ctx.beginPath(); ctx.arc(0,-33,3.5,0,Math.PI*2); ctx.fill();
+
+  // eyes
+  ctx.fillStyle='#fff';
+  ctx.beginPath(); ctx.ellipse(-4,-23,3.5,5,0,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(4,-23,3.5,5,0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#3355ff';
+  ctx.beginPath(); ctx.ellipse(-4,-22,2.5,3.5,0,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(4,-22,2.5,3.5,0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#000';
+  ctx.beginPath(); ctx.arc(-4,-22,1.5,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(4,-22,1.5,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#fff';
+  ctx.beginPath(); ctx.arc(-3,-24,1,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(5,-24,1,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='rgba(255,100,100,0.28)';
+  ctx.beginPath(); ctx.ellipse(-7,-19,4,2.5,0,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(7,-19,4,2.5,0,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle='#cc4466'; ctx.lineWidth=1.2;
+  ctx.beginPath(); ctx.arc(0,-17,4,0.2,Math.PI-0.2); ctx.stroke();
+
+  ctx.restore();
+}
+
+// ── DRAW MONSTER ────────────────────────────────────
+function drawMonster(m) {
+  if (!m.alive) return;
+  ctx.save(); ctx.translate(m.x+m.w/2,m.y+m.h/2);
+  if (m.vx>0) ctx.scale(-1,1);
+  const f=m.animFrame;
+  ctx.fillStyle=m.color;
+  ctx.beginPath(); ctx.ellipse(0,4,13,11,0,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(0,-9,11,10,0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#ff0'; ctx.fillRect(-6,-13,5,5); ctx.fillRect(1,-13,5,5);
+  ctx.fillStyle='#000'; ctx.fillRect(-5,-12,3,4); ctx.fillRect(2,-12,3,4);
+  ctx.fillStyle='#fff'; ctx.fillRect(-4,-3,3,5); ctx.fillRect(1,-3,3,5);
+  ctx.fillStyle=m.color;
+  if(f===0){ctx.fillRect(-10,13,7,9);ctx.fillRect(3,13,7,9);}
+  else{ctx.fillRect(-10,11,7,11);ctx.fillRect(3,15,7,7);}
+  ctx.fillStyle='#884400';
+  ctx.beginPath(); ctx.moveTo(-7,-18); ctx.lineTo(-4,-28); ctx.lineTo(-1,-18); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(1,-18); ctx.lineTo(4,-28); ctx.lineTo(7,-18); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+// ── DRAW ITEM ────────────────────────────────────────
+function drawItem(it) {
+  if (!it.alive) return;
+  ctx.save(); ctx.translate(it.x+it.w/2, it.y+it.h/2+Math.sin(Date.now()/400)*4);
+  ctx.shadowColor=it.color; ctx.shadowBlur=15;
+  ctx.fillStyle=it.color;
+  ctx.beginPath(); ctx.moveTo(0,-9); ctx.lineTo(9,0); ctx.lineTo(0,9); ctx.lineTo(-9,0); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle='#fff'; ctx.lineWidth=1.5; ctx.stroke(); ctx.restore();
+}
+
+function draw() {
+  drawBg();
+  for (const it of items) drawItem(it);
+  for (const m of monsters) drawMonster(m);
+  drawPlayer();
+  if (hurtTimer>0){ctx.fillStyle=`rgba(255,0,80,${0.12*(hurtTimer/60)})`;ctx.fillRect(0,0,W,H);}
+}
+
+let animId;
+function loop() {
+  cancelAnimationFrame(animId);
+  function frame(){
+    update(); draw();
+    if (!gameOver&&!gameWon&&!paused) animId=requestAnimationFrame(frame); else draw();
+  }
+  animId=requestAnimationFrame(frame);
+}
+
+document.addEventListener('keydown', e => {
+  keys[e.key]=true;
+  // prevent page scroll on arrow keys
+  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault();
+  // ESC to toggle pause
+  if(e.key==='Escape' && document.getElementById('game-screen').classList.contains('active')) togglePause();
+});
+document.addEventListener('keyup', e => { keys[e.key]=false; });
+</script>
+</body>
+</html>
